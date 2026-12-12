@@ -74,6 +74,7 @@ analysis/
   01_coin_calibration.ipynb     pad -> load with coins
   02_marker_pick_place.ipynb    marker from the table into a bowl, 10 runs
   03_squeeze_pilot.ipynb        current-step squeezes: bottle and sponge
+  04_experiment_A.ipynb         Experiment A: block, bottle and three sponges, 10 runs each
 ```
 
 Each notebook states its setup and questions, runs the analysis, and ends with its findings. Set the
@@ -88,9 +89,13 @@ alone; **(2)** touch adds what the motor cannot see; **(3)** an adaptive grip be
 | `01_coin_calibration` (13 Nov) | Left pad facing up, 10-yen coins 0 → 45 g → 0, 3 repeats | ~17 counts/g (R² 0.95–0.97) on the positive-taxel sum; **no saturation up to 45 g**; `total` has a dead zone below ~5–9 g; repeats within ±5–18% | Sets the pad force signal (positive-taxel sum) and corrects the "19 g saturation" assumption. Stage 0 calibration for claim 2 |
 | `02_marker_pick_place` (13 Nov) | Marker from the table into a bowl, gripper saved in the poses, cap 80, 10 runs | 10/10 success, no slips; grip held at the cap (0.215 A); during carry the pad signal dips at most ~10% within 100 ms; contact 2.03–2.14 s after `grasp` starts | **Fixed-grip baseline** for claim 3, and the noise floor a slip alarm must exceed. Showed the right pad's mounting problem (fixed 14 Nov) |
 | `03_squeeze_pilot` (14 Nov) | Current cap 30 → 120 → 30 in steps of 10, 9 s holds; bottle near the top (4 runs), sponge narrow side (5 runs) | Sponge closes ~2× further than the bottle (0.41 vs 0.20 rad; ~0.6 vs ~1.2 A/rad). The jaw moves in **jumps** (gear friction): the current rises between jumps but the pads stay flat, and on unloading the jaw stays locked. The pads level out at cap 100–120 for the bottle and 90–100 for the sponge, at a jaw jump | **Claim 1:** objects separate on motor signals alone (loading branch). **Claim 2:** the pads follow the real jaw force while the current does not under friction; pad balance flags a poorly seated grasp. Sets the protocol for Experiment A |
+| `04_experiment_A` (12 Dec) | Cap 30 → 130 in steps of 20, 5 s holds, short unload; block, bottle, tough, kitchen and netted sponges, 10 runs each (47 usable). Jaw distance in mm from the caliper fit | **Ranking from the gentle start of the squeeze:** compression from contact to cap 30 is block 2.4, bottle 2.5, tough 2.9, kitchen 3.7, netted 6.4 mm, repeatable within ±0.2–0.7 mm. At higher caps the sponges collapse to the squeeze limit. The block (fingers' own give) closes ~8 mm; the bottle neck is indistinguishable from it. Pads follow the jaw, not the current (4 vs 177 counts per step), but their signal flattens above cap ~50. Bottle: 7 of 13 starts touched only the left pad | **Claim 1 supported** on 5 objects: a short, low-current probe ranks firmness; objects stiffer than the TPU fingers group as "rigid". **Claim 2 refined:** touch gives contact state, seating (L/R ratio ~1 vs 1.7) and light-force sensing; the motor carries higher forces. Defines the GRACE probe (contact + caps 30–50) for the unknown-object demo |
 
 ### Notes carried forward
 
+- **Caliper fit (12 Dec):** pad gap (mm) = −7.82·θ² − 57.37·θ − 44.18 for gripper angle θ (rad); fully open = 55 mm,
+  so objects must be under ~50 mm at the squeeze spot.
+- **Sponge runs:** use `squeeze_rad: 1.2` so the top caps stay force-limited (at 0.9 the jaw reached its target).
 - **Protocol for Experiment A** (from `03`): `close_sign: 1.0` in every sequence file; `squeeze_rad: 0.9`
   for soft objects; cap steps of 20 with 5 s holds; only one or two unloading steps; the load cell
   must be stepped up **and** down to measure the friction band.
