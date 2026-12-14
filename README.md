@@ -75,6 +75,7 @@ analysis/
   02_marker_pick_place.ipynb    marker from the table into a bowl, 10 runs
   03_squeeze_pilot.ipynb        current-step squeezes: bottle and sponge
   04_experiment_A.ipynb         Experiment A: block, bottle and three sponges, 10 runs each
+  05_load_cell_calibration.ipynb  gripper force vs current and pads, with the load cell
 ```
 
 Each notebook states its setup and questions, runs the analysis, and ends with its findings. Set the
@@ -90,6 +91,7 @@ alone; **(2)** touch adds what the motor cannot see; **(3)** an adaptive grip be
 | `02_marker_pick_place` (13 Nov) | Marker from the table into a bowl, gripper saved in the poses, cap 80, 10 runs | 10/10 success, no slips; grip held at the cap (0.215 A); during carry the pad signal dips at most ~10% within 100 ms; contact 2.03–2.14 s after `grasp` starts | **Fixed-grip baseline** for claim 3, and the noise floor a slip alarm must exceed. Showed the right pad's mounting problem (fixed 14 Nov) |
 | `03_squeeze_pilot` (14 Nov) | Current cap 30 → 120 → 30 in steps of 10, 9 s holds; bottle near the top (4 runs), sponge narrow side (5 runs) | Sponge closes ~2× further than the bottle (0.41 vs 0.20 rad; ~0.6 vs ~1.2 A/rad). The jaw moves in **jumps** (gear friction): the current rises between jumps but the pads stay flat, and on unloading the jaw stays locked. The pads level out at cap 100–120 for the bottle and 90–100 for the sponge, at a jaw jump | **Claim 1:** objects separate on motor signals alone (loading branch). **Claim 2:** the pads follow the real jaw force while the current does not under friction; pad balance flags a poorly seated grasp. Sets the protocol for Experiment A |
 | `04_experiment_A` (12 Dec) | Cap 30 → 130 in steps of 20, 5 s holds, short unload; block, bottle, tough, kitchen and netted sponges, 10 runs each (47 usable). Jaw distance in mm from the caliper fit | **Ranking from the gentle start of the squeeze:** compression from contact to cap 30 is block 2.4, bottle 2.5, tough 2.9, kitchen 3.7, netted 6.4 mm, repeatable within ±0.2–0.7 mm. At higher caps the sponges collapse to the squeeze limit. The block (fingers' own give) closes ~8 mm; the bottle neck is indistinguishable from it. Pads follow the jaw, not the current (4 vs 177 counts per step), but their signal flattens above cap ~50. Bottle: 7 of 13 starts touched only the left pad | **Claim 1 supported** on 5 objects: a short, low-current probe ranks firmness; objects stiffer than the TPU fingers group as "rigid". **Claim 2 refined:** touch gives contact state, seating (L/R ratio ~1 vs 1.7) and light-force sensing; the motor carries higher forces. Defines the GRACE probe (contact + caps 30–50) for the unknown-object demo |
+| `05_load_cell_calibration` (14 Dec) | 5 kg load cell between the pads (`~/ForceSensor_ws`), cap 30 → 150 → 30 in steps of 20, 5 s holds, 11 runs | While loading, **F ≈ 35 N/A × current** (±0.5 N; cap 30 ≈ 2.8 N, 50 ≈ 4.7 N, 130 ≈ 12.3 N). Lowering the current keeps **93–96%** of the peak force (gearbox holds it). Pads: steep up to ~3 N, then only ~76 counts/N. Gripper gives 0.6–1.5 mm/N against rigid objects | **Forces in newtons for every result:** the GRACE probe (caps 30–50) is ~3–5 N; sponges collapse at ~7–8 N. Grip force is latched by the peak current, so release means opening. Pads are the sensor below ~3 N and for contact/seating; the motor carries higher forces (claims 1 and 2) |
 
 ### Notes carried forward
 
@@ -147,11 +149,23 @@ Both pads are mounted the same way on the TPU fingers, kept compliant on purpose
 conform to objects. After remounting, the two pads read within a few percent of each other on the
 sponge. The TPU's own give is part of every squeeze measurement; the rigid-block run measures it.
 
-### Next: load cell between the jaws
+### Gripper force with the load cell (14 Dec 2026)
 
-Squeeze a load cell (HX711) between the pads at stepped gripper current caps, stepping **up and back
-down** and holding each step 5–10 s. This gives current → force for the X6 gripper, including the
-gear-friction band seen in `03`, and pad → force at higher loads and grasp-sized contacts.
+5 kg bar load cell (HX711, Arduino Uno, `~/ForceSensor_ws`, topic `/load_cell/force`), calibrated with a
+520 g water bottle. Squeezed on its side between the pads, current cap 30 → 150 → 30. Full analysis:
+`analysis/05_load_cell_calibration.ipynb`.
+
+![Force vs current](loadcell_force_vs_current.png)
+
+- **Force per current while loading: 35 N/A** (0.095 N per cap unit), within ±0.5 N after each jaw jump.
+- **The gearbox holds the grip:** after lowering the current to cap 30, the force stays at 93–96% of its peak.
+  Grip force follows the highest current reached since contact; release by commanding the gripper open.
+- **Pads vs force:** ~3,400 counts (both pads) by 2.8 N, then only ~76 counts/N up to 14 N. The pads are a
+  force sensor only up to about 3 N; above that they still show contact, seating and changes.
+
+| Cap | 30 | 50 | 70 | 90 | 110 | 130 | 150 |
+|---|---|---|---|---|---|---|---|
+| Force while loading (N) | 2.8 | 4.7 | 6.6 | 8.5 | 10.4 | 12.3 | ~14 |
 
 ## If something goes wrong
 
