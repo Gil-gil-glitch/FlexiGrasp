@@ -60,13 +60,13 @@ For force estimates, prefer the sum of positive baseline-subtracted values (see 
 ```bash
 ros2 bag record /flexigrasp/left/frame /flexigrasp/right/frame /joint_states
 ```
- 
+
 Arm tests run through the X6 package (`bottle_test.launch.py`) log to `~/flexigrasp_logs/`: a CSV, a
 `_steps.csv` and a bag per run. Source both workspaces in the terminal that launches them, or the pad
 topics are skipped.
- 
+
 ## Analysis
- 
+
 ```
 analysis/
   flexigrasp_bag.py             reads the .db3 bags directly (no ROS needed): pad frames, joint states,
@@ -79,15 +79,16 @@ analysis/
   06_experiment_B_crush.ipynb   Experiment B part 1: paper-cup crush with per-step width measurements
   07_experiment_B_hold.ipynb    Experiment B part 2: safe hold (lift and hold at caps 10/15/20)
   08_feature_ranking_pilot.ipynb  Random-forest feature ranking, pilot on Experiment A + cups (caps 30-50)
+  09_experiment_C_lowcap_probe.ipynb  Experiment C: low-cap probe with re-seating, 9 objects incl. 3 foods
 ```
- 
+
 Each notebook states its setup and questions, runs the analysis, and ends with its findings. Set the
 data folder in the first code cell (`COIN_DIR`, `LOG_DIR` or `SQ_DIR`), then run all cells.
 Run them with `pip install notebook matplotlib` and then `jupyter notebook`, using the same Python each time.
- 
+
 GRACE claims referred to below: **(1)** grip-relevant compliance can be estimated from motor signals
 alone; **(2)** touch adds what the motor cannot see; **(3)** an adaptive grip beats a fixed grip.
- 
+
 | Notebook | Test | Key findings | Contribution to GRACE |
 |---|---|---|---|
 | `01_coin_calibration` (13 Nov) | Left pad facing up, 10-yen coins 0 → 45 g → 0, 3 repeats | ~17 counts/g (R² 0.95–0.97) on the positive-taxel sum; **no saturation up to 45 g**; `total` has a dead zone below ~5–9 g; repeats within ±5–18% | Sets the pad force signal (positive-taxel sum) and corrects the "19 g saturation" assumption. Stage 0 calibration for claim 2 |
@@ -98,9 +99,10 @@ alone; **(2)** touch adds what the motor cannot see; **(3)** an adaptive grip be
 | `06_experiment_B_crush` (15 Dec) | Inverted small paper cups (unloaded 42.2 mm at 30 mm height), cap 20 → +10 per step with jaw gap, pads and a manual across width each step, then step-wise release; 10 cups (`cup_squeeze_interactive.py`) | Crease at first contact (≈1.8 N) but width change only ≈0.1 mm; clear collapse at median ≈3.8 N (IQR 3.7–4.6 N); **no collapse event**, ≈1–2 mm per step; width back to unloaded after release, creases remain. Compression to cap 30 ≈2.2 mm (like block and bottle), then ≈2 mm/N (block/bottle ≈0.5). Pads per newton at cap 30 ≈670 (solids ≈1,100–1,200, bottle neck ≈340) | Probe must decide by cap 20–30. At cap 30 the cup looks like the bottle: claim 2 needs the **closing slope (mm/N)** as the motor feature, compared on all objects at caps 10–30. *Corrected 15 Dec evening: first version used 45 mm as unloaded width* |
 | `07_experiment_B_hold` (15 Dec) | Inverted cups + 22.5 g coins, close straight at cap 10/15/20, fast lift (≈0.9 s), 5 s hold; 3 cups per cap (`cup_hold_interactive.py`) | Held 2/3 at every cap: drops not force-limited; all drops (cup slid out) just after the lift stopped, never during the hold; pads gave no useful warning (≤0.3 s). Width −0.8 mm while held, back to unloaded after. Right pad's published `total` hides light contact (positive sum is fine) | Cap 10 (≈0.95 N) is enough force for a light fragile object; the fragile branch needs a slow, short lift. **Part 3** (upright cups, cap 15, lift ≈3× slower): 5/5 stayed in the gripper (one turned ≈20°) vs 3/9 drops before; not yet significant (p≈0.26) and orientation + speed changed together |
 | `08_feature_ranking_pilot` (16 Dec) | Re-analysis: 10 motor + pad features per run at caps 30/50 for 50 Exp A runs + 9 cups; random forest (rigid/soft/fragile) with mixed vs leave-one-object-out validation; one-feature trees; depth-2 tree | Mixed CV 100%, but on unseen objects the forest fails on block, bottle and cup. Best single feature on unseen objects (gentle vs firm): closing per newton 0.86 (majority 0.66); imbalance 0.90 is a bottle artefact; free depth-2 tree picks width + area (object recognition). Also: contact area grows fastest on cups (+53% cap 30→50); sponge pad signal relaxes in holds, solids creep up (`patterns_area_drift.png`) | Validate by leaving objects out; more objects per class beat more runs; keep set-up features (pose, width) out. Closing per newton is the lead motor measure; area growth for fragile vs soft. Run Exp C with `--settle-s 5` for drift |
- 
+| `09_experiment_C_lowcap_probe` (17 Dec) | Probe at caps 10/15/20/30 (food 10/15), 5 s per cap; morning: plain steps (`C_*`, 30 runs); afternoon: re-seat 6 mm between caps (`R_*`, 30 non-food + 9 food runs; `grace_grip.py --reseat-mm 6`) | Plain steps add no force below cap 30 (jaw +0.06 mm, pads +4.5 % from cap 10 to 20): gearbox static friction. Re-seat fixes it. Foods unmarked at cap 15. At caps 10-15 jaw closing alone can't separate block from cup (fingers give ~2 mm/N); best single measure on unseen objects: pad change during the first grip (0.82 vs 0.64 chance) — firm objects' pads keep rising, cup and foods stay flat. Rule *pads flat (≤2.5 %) and jaw gives (>1.4 mm/N)* sorts 37/39 runs (fitted on the same runs) | The probe must re-seat between caps. Claim 2's fusion holds at ~1 N via pad change + jaw closing. Next: cap-50 test of foods to confirm the gentle label; implement `--mode grace`; unknown-object comparison |
+
 ### Notes carried forward
- 
+
 - **Caliper fit (12 Dec):** pad gap (mm) = −7.82·θ² − 57.37·θ − 44.18 for gripper angle θ (rad); fully open = 55 mm,
   so objects must be under ~50 mm at the squeeze spot.
 - **Sponge runs:** use `squeeze_rad: 1.2` so the top caps stay force-limited (at 0.9 the jaw reached its target).
@@ -111,7 +113,7 @@ alone; **(2)** touch adds what the motor cannot see; **(3)** an adaptive grip be
   power dip at high gripper current. Check the supply before long runs.
 - **Bottle runs:** the bottle leans slightly on the left finger after release, which leaves a residual
   on the left pad. That is contact, not a mount problem.
- 
+
 ## Calibration
  
 ### Pad → load with coins (13 Nov 2026)
@@ -122,7 +124,7 @@ alone; **(2)** touch adds what the motor cannot see; **(3)** an adaptive grip be
 stacked centred with no plate, 0 → 45 g → 0 in 4.5 g steps, about 5 s per step, 3 repeats without
 re-zeroing between them. The load was labelled in the bag with `coin_marker.py` (`/calib_load_g`).
 Full analysis: `analysis/01_coin_calibration.ipynb`.
- 
+
 **Key findings**
  
 | | Sum of positive taxels | Published `total` |
@@ -148,31 +150,31 @@ Full analysis: `analysis/01_coin_calibration.ipynb`.
 **Limits.** One pad, one contact size (23.5 mm disc) and loads up to 45 g only. The counts per gram
 change with contact area (the sponge in `03` lit ~115 taxels per pad, the bottle neck 23–46), so check
 them against the load cell between the jaws before using them as grip force.
- 
+
 ### Pad mounting (14 Nov 2026)
- 
+
 Both pads are mounted the same way on the TPU fingers, kept compliant on purpose so the fingers can
 conform to objects. After remounting, the two pads read within a few percent of each other on the
 sponge. The TPU's own give is part of every squeeze measurement; the rigid-block run measures it.
- 
+
 ### Gripper force with the load cell (14 Dec 2026)
- 
+
 5 kg bar load cell (HX711, Arduino Uno, `~/ForceSensor_ws`, topic `/load_cell/force`), calibrated with a
 520 g water bottle. Squeezed on its side between the pads, current cap 30 → 150 → 30. Full analysis:
 `analysis/05_load_cell_calibration.ipynb`.
- 
+
 ![Force vs current](loadcell_force_vs_current.png)
- 
+
 - **Force per current while loading: 35 N/A** (0.095 N per cap unit), within ±0.5 N after each jaw jump.
 - **The gearbox holds the grip:** after lowering the current to cap 30, the force stays at 93–96% of its peak.
   Grip force follows the highest current reached since contact; release by commanding the gripper open.
 - **Pads vs force:** ~3,400 counts (both pads) by 2.8 N, then only ~76 counts/N up to 14 N. The pads are a
   force sensor only up to about 3 N; above that they still show contact, seating and changes.
- 
+
 | Cap | 30 | 50 | 70 | 90 | 110 | 130 | 150 |
 |---|---|---|---|---|---|---|---|
 | Force while loading (N) | 2.8 | 4.7 | 6.6 | 8.5 | 10.4 | 12.3 | ~14 |
- 
+
 ## If something goes wrong
  
 - `Permission denied` on the port: not in the `dialout` group (see setup).
@@ -182,4 +184,3 @@ sponge. The TPU's own give is part of every squeeze measurement; the rigid-block
 - `No module named 'flexigrasp_msgs'`, or the bag says a pad topic has an "unknown type": the FlexiGrasp
   workspace is not sourced in that terminal.
 - The arm stops responding mid-run with no error: check the power supply (see Notes carried forward).
- 
